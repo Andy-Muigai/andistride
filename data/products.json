@@ -384,7 +384,7 @@
       "category": "Dolls",
       "age": null,
       "image": "/images/toys/tutu-doll-playset-4in1.jpg",
-      "price": 2499,
+      "price": 5499,
       "inStock": true,
       "limited": true
     },
@@ -395,7 +395,7 @@
       "category": "Pretend play",
       "age": "3+",
       "image": "/images/toys/kitchen-tea-set-doll.jpg",
-      "price": 4999,
+      "price": 3499,
       "inStock": true,
       "limited": true
     },
@@ -439,7 +439,7 @@
       "category": "Learning",
       "age": null,
       "image": "/images/toys/projector-learning-desk.jpg",
-      "price": 1999,
+      "price": 2999,
       "inStock": true,
       "limited": true
     },
@@ -450,7 +450,7 @@
       "category": "Learning",
       "age": "3+",
       "image": "/images/toys/music-wordpad-train.jpg",
-      "price": 1999,
+      "price": 1499,
       "inStock": true,
       "limited": true
     },
