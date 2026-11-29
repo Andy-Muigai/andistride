@@ -235,4 +235,13 @@ function etimsLines(o) {
   };
 }
 
-app.listen(PORT, () => console.log(`Andistride on :${PORT} — payments: ${PAYMENT_MODE}`));
+app.get('/healthz', (_req, res) => res.type('text').send('ok'));
+
+app.listen(PORT, () => {
+  console.log(`Andistride on :${PORT} — payments: ${PAYMENT_MODE}`);
+  // Keep the free Render instance awake: ping our own public URL every 10 minutes.
+  const selfUrl = process.env.RENDER_EXTERNAL_URL || PUBLIC_URL;
+  if (selfUrl && process.env.KEEP_AWAKE !== 'off') {
+    setInterval(() => { fetch(`${selfUrl}/healthz`).catch(() => {}); }, 10 * 60 * 1000);
+  }
+});

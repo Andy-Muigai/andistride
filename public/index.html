@@ -14,6 +14,7 @@
 <link rel="stylesheet" href="/styles.css">
 </head>
 <body>
+<div class="splash" id="splash" aria-hidden="true"><div class="splash-in"><img src="/images/logo.jpg" alt=""><b>ANDISTRIDE</b><small>BY ANDIFUSION</small><div class="splash-bar"><i></i></div><span>Getting the shop ready…</span></div></div>
 <div class="announce xmas-deco" id="announce"><div class="lights" data-lights></div><span id="announceText">Back to school in January: order shoes now, before the rush.</span> <a href="#shop">Shop now</a></div>
 <header class="site-header">
   <div class="wrap">
@@ -340,7 +341,10 @@ const fmt = (n) => Number(n).toLocaleString('en-KE');
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
 document.getElementById('year').textContent = new Date().getFullYear();
 
+const hideSplash = () => { const s = document.getElementById('splash'); if (s && !s.classList.contains('out')) { s.classList.add('out'); setTimeout(() => s.remove(), 600); } };
+setTimeout(hideSplash, 8000);
 fetch('/api/catalogue').then((r) => r.json()).then((cat) => {
+  setTimeout(hideSplash, 250);
   const priceText = (p) => {
     const ps = cat.priceBands.filter((b) => b.max >= p.minSize && b.min <= p.maxSize).map((b) => b.price);
     const lo = Math.min(...ps), hi = Math.max(...ps);
