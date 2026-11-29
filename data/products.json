@@ -633,8 +633,8 @@
     }
   ],
   "bundle": {
-    "toyDiscountPercent": 10,
-    "note": "10% off one toy when bought with school shoes, until Christmas Day",
+    "toyDiscountPercent": 20,
+    "note": "20% off one toy when bought with school shoes, until Christmas Day",
     "endsAt": "2026-12-25T23:59:59+03:00"
   }
 }
