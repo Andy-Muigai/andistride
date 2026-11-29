@@ -194,7 +194,14 @@
     <div class="section-head"><div><h2 id="toys-title">Toys</h2><p>Reward a great school year with a gift your child will love. Branded toys from LEGO, Barbie, Hot Wheels, Nerf and more. Order on WhatsApp.</p>
       <div class="offer-box xmas-deco"><div class="lights" data-lights></div><div class="snow" data-snow="14"></div><svg class="baubles" aria-hidden="true" viewBox="0 0 160 150" width="160" height="150"><g stroke="#F3D27A" stroke-width="2"><line x1="30" y1="0" x2="30" y2="58"/><line x1="80" y1="0" x2="80" y2="92"/><line x1="128" y1="0" x2="128" y2="40"/></g><g><rect x="24" y="56" width="12" height="9" rx="2" fill="#E8B84A"/><circle cx="30" cy="80" r="20" fill="#F3D27A"/><circle cx="23" cy="73" r="5" fill="#fff" opacity=".55"/><rect x="74" y="90" width="12" height="9" rx="2" fill="#E8B84A"/><circle cx="80" cy="116" r="24" fill="#fff"/><path d="M58 112h44" stroke="#9B1C31" stroke-width="5"/><circle cx="72" cy="107" r="5" fill="#fff" opacity=".8"/><rect x="122" y="38" width="12" height="9" rx="2" fill="#E8B84A"/><circle cx="128" cy="60" r="17" fill="#2E7D4F"/><circle cx="122" cy="54" r="4" fill="#fff" opacity=".5"/></g></svg><span class="xmas-pill pill"><svg class="holly" aria-hidden="true" viewBox="0 0 64 40" width="48" height="30"><path d="M30 22c-8-10-20-12-28-8 4 2 5 6 3 9 6-2 9 1 10 5 4-4 9-5 15-6z" fill="#2E7D4F"/><path d="M34 22c8-10 20-12 28-8-4 2-5 6-3 9-6-2-9 1-10 5-4-4-9-5-15-6z" fill="#3B9A62"/><circle cx="29" cy="24" r="5" fill="#E0313F"/><circle cx="37" cy="25" r="5" fill="#C8102E"/><circle cx="33" cy="18" r="5" fill="#E0313F"/></svg>Christmas offer</span><br><b>Make your kids’ 2026 Christmas a memory they’ll never forget.</b> Buy school shoes and add any toy at <b>20% off</b>. One toy per shoe order, subject to availability. Offer ends Christmas Day:<div class="countdown" data-countdown></div><a class="btn btn-white offer-cta" href="/checkout#bundle">Get 20% off a toy</a></div>
       <p class="avail-note"><b>Subject to availability.</b> Many toys are single pieces, so we'll confirm stock on WhatsApp before you pay.</p></div></div>
-    <div class="filters" role="group" aria-label="Filter toys" id="toyFilters" style="margin-bottom:18px"></div>
+    <div class="filters" role="group" aria-label="Filter toys by type" id="toyFilters" style="margin-bottom:12px"></div>
+    <div class="toy-tools" role="search" aria-label="Find a toy">
+      <label class="tt-search"><span class="sr-only">Search toys</span><input id="toyQ" type="search" placeholder="Search toys, e.g. Barbie, LEGO, car" autocomplete="off"></label>
+      <label><span>Price</span><select id="toyPrice"><option value="">Any price</option><option value="0-2000">Under KSh 2,000</option><option value="2000-5000">KSh 2,000 – 5,000</option><option value="5000-10000">KSh 5,000 – 10,000</option><option value="10000-">Over KSh 10,000</option></select></label>
+      <label><span>Brand</span><select id="toyBrand"><option value="">All brands</option></select></label>
+      <label><span>Sort</span><select id="toySort"><option value="">Recommended</option><option value="asc">Price: low to high</option><option value="desc">Price: high to low</option><option value="name">Name A–Z</option></select></label>
+    </div>
+    <p class="toy-count" id="toyCount" aria-live="polite"></p>
     <div class="grid" id="toyGrid"></div>
   </div>
 </section>
@@ -390,9 +397,24 @@ fetch('/api/catalogue').then((r) => r.json()).then((cat) => {
   const toyCats = ['All', ...new Set(toys.map((t) => t.category))];
   let toyActive = 'All';
   const toyFilters = document.getElementById('toyFilters');
+  const toyQ = document.getElementById('toyQ'), toyPrice = document.getElementById('toyPrice'), toyBrand = document.getElementById('toyBrand'), toySort = document.getElementById('toySort');
+  [...new Set(toys.map((t) => t.brand))].sort().forEach((b) => toyBrand.add(new Option(b, b)));
+  toyQ.addEventListener('input', () => renderToys());
+  [toyPrice, toyBrand, toySort].forEach((el) => el.addEventListener('change', () => renderToys()));
+  document.getElementById('toyCount').addEventListener('click', (e) => { if (e.target.id === 'toyClear') { toyQ.value = ''; toyPrice.value = ''; toyBrand.value = ''; toyActive = 'All'; renderToys(); } });
   function renderToys() {
     toyFilters.innerHTML = toyCats.map((c) => `<button type="button" class="chip" aria-pressed="${c === toyActive}" data-c="${esc(c)}">${esc(c)}</button>`).join('');
-    const list = toys.filter((t) => toyActive === 'All' || t.category === toyActive);
+    const q = toyQ.value.trim().toLowerCase();
+    const [pmin, pmax] = toyPrice.value ? toyPrice.value.split('-').map((v) => (v === '' ? Infinity : +v)) : [0, Infinity];
+    let list = toys.filter((t) => (toyActive === 'All' || t.category === toyActive)
+      && (!q || `${t.name} ${t.brand} ${t.category}`.toLowerCase().includes(q))
+      && (!toyPrice.value || (t.price && t.price >= pmin && t.price < pmax))
+      && (!toyBrand.value || t.brand === toyBrand.value));
+    if (toySort.value === 'asc') list = [...list].sort((a, b) => (a.price || 1e9) - (b.price || 1e9));
+    if (toySort.value === 'desc') list = [...list].sort((a, b) => (b.price || 0) - (a.price || 0));
+    if (toySort.value === 'name') list = [...list].sort((a, b) => a.name.localeCompare(b.name));
+    const filtered = q || toyPrice.value || toyBrand.value || toyActive !== 'All';
+    document.getElementById('toyCount').innerHTML = `${list.length} toy${list.length === 1 ? '' : 's'}${filtered ? ' <button type="button" class="linkish" id="toyClear">Clear filters</button>' : ''}`;
     document.getElementById('toyGrid').innerHTML = list.map((t) => {
       const ask = `https://wa.me/${cat.business.whatsapp}?text=${encodeURIComponent(t.price ? `Hi Andistride, I'd like to order the ${t.name} (KSh ${fmt(t.price)}). Is it still available?` : `Hi Andistride, is the ${t.name} available? How much is it?`)}`;
       const pic = t.image
@@ -410,9 +432,9 @@ fetch('/api/catalogue').then((r) => r.json()).then((cat) => {
           ${t.price && cat.bundle && !t.noBundle ? `<a class="bundle-link" href="/checkout?toy=${encodeURIComponent(t.id)}">KSh ${fmt(Math.round(t.price * (100 - cat.bundle.toyDiscountPercent) / 1000) * 10)} with school shoes</a>` : ''}
         </div>
       </article>`;
-    }).join('') || '<p>New toys coming soon.</p>';
+    }).join('') || '<p class="toy-none">No toys match. Try another price or brand, or <a href="https://wa.me/' + cat.business.whatsapp + '">ask us on WhatsApp</a>.</p>';
   }
-  window.addEventListener('hashchange', () => { if (location.hash.startsWith('#toy-') && toyActive !== 'All') { toyActive = 'All'; renderToys(); document.querySelector(location.hash)?.scrollIntoView(); } });
+  window.addEventListener('hashchange', () => { if (location.hash.startsWith('#toy-') && !document.querySelector(location.hash)) { toyActive = 'All'; toyQ.value = ''; toyPrice.value = ''; toyBrand.value = ''; renderToys(); document.querySelector(location.hash)?.scrollIntoView(); } });
   toyFilters.addEventListener('click', (e) => { const c = e.target.closest('[data-c]'); if (c) { toyActive = c.dataset.c; renderToys(); } });
   renderToys();
 }).catch(() => { document.getElementById('grid').innerHTML = '<p>Could not load shoes. Please refresh or WhatsApp us.</p>'; });
