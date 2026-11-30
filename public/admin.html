@@ -190,8 +190,8 @@ function card(o) {
     ? o.lines.map((l) => l.kind === 'shoe'
         ? `<div><strong>${esc(l.name)}</strong> (${esc(l.code)}) · size ${l.size} · qty ${l.qty} · KSh ${fmt(l.unitPrice)} each</div>`
         : `<div>Toy: <strong>${esc(l.name)}</strong> · qty ${l.qty} · KSh ${fmt(l.unitPrice)}${l.discountPercent ? ` (${l.discountPercent}% bundle)` : ''}</div>`).join('')
-    : `<div><strong>${esc(i.name)}</strong> (${esc(i.code)}) · size ${i.size} · qty ${i.qty}</div>
-      ${o.toy ? `<div>+ Toy: <strong>${esc(o.toy.name)}</strong> · KSh ${fmt(o.toy.price)} (${o.toy.discountPercent}% bundle)</div>` : ''}`;
+    : `${i ? `<div><strong>${esc(i.name)}</strong> (${esc(i.code)}) · size ${i.size} · qty ${i.qty}</div>` : ''}
+      ${o.toy ? `<div>${i ? '+ ' : ''}Toy: <strong>${esc(o.toy.name)}</strong> · KSh ${fmt(o.toy.price)}${o.toy.discountPercent ? ` (${o.toy.discountPercent}% bundle)` : ''}</div>` : ''}`;
   const rows = o.etims.lines.map((l) => `<tr><td>${esc(l.item)}</td><td class="n">${l.qty}</td><td class="n">${fmt(l.net)}</td><td class="n">${fmt(l.vat)}</td><td class="n">${fmt(l.gross)}</td></tr>`).join('');
   return `<article class="order">
     <div class="order-top"><b>${esc(o.orderNo)}</b><span class="st st-${esc(o.status)}">${esc(LABEL[o.status] || o.status)}</span></div>
@@ -227,7 +227,7 @@ $('orders').addEventListener('click', async (e) => {
   if (act === 'CANCELLED' && !confirm(`Cancel order ${no}?`)) return;
   if (act === 'UNAVAILABLE' || act === 'DISPATCHED') {
     const n = prompt(act === 'UNAVAILABLE'
-      ? `Message for the customer (e.g. "Size ${o.item.size} is out of stock — size ${o.item.size + 1} is available"):`
+      ? (o.item ? `Message for the customer (e.g. "Size ${o.item.size} is out of stock — size ${o.item.size + 1} is available"):` : 'Message for the customer (e.g. "This toy has just sold out — we have a similar one"):')
       : (o.delivery && o.delivery.method === 'pickup' ? 'Note for the customer (optional, e.g. opening hours):' : 'Parcel details (sacco/courier, waybill or receipt no., expected arrival):'), '');
     if (n === null) return; body.note = n.trim();
   }
@@ -236,9 +236,10 @@ $('orders').addEventListener('click', async (e) => {
     const updated = await api(`/api/admin/orders/${encodeURIComponent(no)}/status`, { method: 'POST', body: JSON.stringify(body) });
     orders = orders.map((x) => (x.orderNo === no ? updated : x)); render();
     const link = `${location.origin}/order?no=${encodeURIComponent(no)}&k=${encodeURIComponent(updated.key || '')}`;
+    const what = updated.item ? `${updated.item.name}, size ${updated.item.size}` : (updated.toy ? updated.toy.name : 'your items');
     const msgs = {
-      AWAITING_PAYMENT: `Hi ${updated.customer.name}, your Andistride order ${no} (${updated.item.name}, size ${updated.item.size}) is confirmed in stock. Total KSh ${fmt(updated.total)}. Pay here: ${link}`,
-      UNAVAILABLE: `Hi ${updated.customer.name}, sorry — your Andistride order ${no} (${updated.item.name}, size ${updated.item.size}) isn't available. ${updated.note || ''} Details: ${link}`,
+      AWAITING_PAYMENT: `Hi ${updated.customer.name}, your Andistride order ${no} (${what}) is confirmed in stock. Total KSh ${fmt(updated.total)}. Pay here: ${link}`,
+      UNAVAILABLE: `Hi ${updated.customer.name}, sorry — your Andistride order ${no} (${what}) isn't available. ${updated.note || ''} Details: ${link}`,
       DISPATCHED: updated.delivery && updated.delivery.method === 'pickup'
         ? `Hi ${updated.customer.name}, your Andistride order ${no} is ready to collect at our shop. ${updated.note || ''} Directions: ${link}`
         : `Hi ${updated.customer.name}, your Andistride order ${no} has been dispatched to ${updated.customer.town}. ${updated.note || ''} Track: ${link}`,

@@ -421,3 +421,6 @@ section.block{padding-block:72px}
 
 .pin-hint{display:block;font-weight:400;font-size:13px;color:var(--muted);margin-top:4px}
 #kraPin::placeholder,#wiPin::placeholder,#wiCode::placeholder{text-transform:none}
+
+.add-shoes{margin-top:14px;width:100%;justify-content:center;text-align:center;white-space:normal;line-height:1.35}
+#toyOrder .toy-pick{display:flex}

@@ -87,13 +87,16 @@ app.post('/api/order', async (req, res) => {
   try {
     const cat = catalogue();
     const { code, size, qty = 1, name, town, stage = '', phone, method = 'matatu', toyId = null, kraPin = '' } = req.body || {};
-    const product = cat.products.find((p) => p.code === code);
+    const toyOnly = !code && !!toyId;          // a toy ordered on its own, at full price
+    const product = toyOnly ? null : cat.products.find((p) => p.code === code);
     const s = Number(size), q = Number(qty);
     const msisdn = normalisePhone(phone);
-    if (!product || !product.inStock) return res.status(400).json({ error: 'That style is not available.' });
-    if (!Number.isInteger(s) || s < product.minSize || s > product.maxSize || product.soldOutSizes.includes(s))
-      return res.status(400).json({ error: 'That size is not available.' });
-    if (!Number.isInteger(q) || q < 1 || q > 10) return res.status(400).json({ error: 'Invalid quantity.' });
+    if (!toyOnly) {
+      if (!product || !product.inStock) return res.status(400).json({ error: 'That style is not available.' });
+      if (!Number.isInteger(s) || s < product.minSize || s > product.maxSize || product.soldOutSizes.includes(s))
+        return res.status(400).json({ error: 'That size is not available.' });
+      if (!Number.isInteger(q) || q < 1 || q > 10) return res.status(400).json({ error: 'Invalid quantity.' });
+    }
     if (!name || !String(name).trim()) return res.status(400).json({ error: 'Please enter your name.' });
     if (!(town in cat.delivery)) return res.status(400).json({ error: 'Please choose your town.' });
     const methodInfo = cat.deliveryMethods.find((m) => m.id === method);
@@ -104,19 +107,28 @@ app.post('/api/order', async (req, res) => {
 
     let toy = null;
     const bundleOn = cat.bundle && (!cat.bundle.endsAt || Date.now() <= Date.parse(cat.bundle.endsAt));
-    if (toyId) {
+    if (toyOnly) {
+      const t = (cat.toys || []).find((x) => x.id === toyId && x.inStock && x.price);
+      if (!t) return res.status(400).json({ error: 'That toy is not available.' });
+      toy = { id: t.id, name: t.name, brand: t.brand, listPrice: t.price, discountPercent: 0, price: t.price, image: t.image || null };
+    } else if (toyId) {
       if (!bundleOn) return res.status(400).json({ error: 'The shoes + toy offer has ended.' });
       const t = (cat.toys || []).find((x) => x.id === toyId && x.inStock && x.price && !x.noBundle);
       if (!t) return res.status(400).json({ error: 'That toy is not available.' });
       const pct = (cat.bundle && cat.bundle.toyDiscountPercent) || 0;
       const price = Math.round((t.price * (100 - pct)) / 100 / 10) * 10;
-      toy = { id: t.id, name: t.name, brand: t.brand, listPrice: t.price, discountPercent: pct, price };
+      toy = { id: t.id, name: t.name, brand: t.brand, listPrice: t.price, discountPercent: pct, price, image: t.image || null };
     }
-    const listUnit = priceForSize(cat, s);
-    const multiOff = multiBuyOff(cat, q);
-    const unit = listUnit - multiOff;
     const deliveryFee = cat.delivery[town][method];
-    const total = unit * q + (toy ? toy.price : 0) + deliveryFee;
+    let item = null, total;
+    if (toyOnly) total = toy.price + deliveryFee;
+    else {
+      const listUnit = priceForSize(cat, s);
+      const multiOff = multiBuyOff(cat, q);
+      const unit = listUnit - multiOff;
+      item = { code, name: product.name, size: s, qty: q, unitPrice: unit, listPrice: listUnit, multiBuyOff: multiOff };
+      total = unit * q + (toy ? toy.price : 0) + deliveryFee;
+    }
     const db = load();
     const orderNo = newOrderNo(db);
     const order = {
@@ -124,13 +136,12 @@ app.post('/api/order', async (req, res) => {
       status: 'AWAITING_CONFIRMATION', mode: PAYMENT_MODE, createdAt: new Date().toISOString(),
       customer: { name: String(name).trim(), phone: msisdn, town, stage: String(stage).slice(0, 80), kraPin: pin || null },
       delivery: { method, name: methodInfo.name },
-      item: { code, name: product.name, size: s, qty: q, unitPrice: unit, listPrice: listUnit, multiBuyOff: multiOff },
-      toy, deliveryFee, total,
+      item, toy, deliveryFee, total,
     };
 
     db[orderNo] = order;
     save(db);
-    console.log(`New order ${orderNo}: ${product.name} size ${s} x${q} → ${town} by ${methodInfo.name}, KSh ${total}`);
+    console.log(`New order ${orderNo}: ${item ? `${item.name} size ${s} x${q}` : 'toy'}${toy ? ` + ${toy.name}` : ''} → ${town} by ${methodInfo.name}, KSh ${total}`);
     res.json({ orderNo, key: order.key, total });
   } catch (err) {
     console.error(err);
@@ -169,10 +180,10 @@ app.get('/api/orders/:orderNo', (req, res) => {
   const o = customerOrder(req);
   if (!o) return res.status(404).json({ error: 'Order not found' });
   const cat = catalogue();
-  const product = cat.products.find((p) => p.code === o.item.code);
+  const product = o.item ? cat.products.find((p) => p.code === o.item.code) : null;
   res.json({
     orderNo: o.orderNo, status: o.status, mode: PAYMENT_MODE === 'stk' ? 'stk' : 'manual',
-    item: o.item, image: product ? product.image : null, town: o.customer.town, name: o.customer.name,
+    item: o.item || null, image: product ? product.image : (o.toy && o.toy.image) || null, town: o.customer.town, name: o.customer.name,
     deliveryName: o.delivery ? o.delivery.name : 'Matatu parcel', deliveryMethod: o.delivery ? o.delivery.method : 'matatu',
     mapsUrl: cat.business.mapsUrl, shopName: cat.business.shopName,
     toy: o.toy || null, deliveryFee: o.deliveryFee, total: o.total, note: o.note || null, failReason: o.failReason || null,
@@ -318,8 +329,8 @@ function etimsLines(o) {
   return {
     ...head,
     lines: [
-      { item: `${o.item.name} (${o.item.code}) size ${o.item.size}${o.item.multiBuyOff ? ` (KSh ${o.item.multiBuyOff} off each, multi-pair)` : ''}`, qty: o.item.qty, unitPriceInclVAT: o.item.unitPrice, ...split(o.item.unitPrice * o.item.qty) },
-      ...(o.toy ? [{ item: `${o.toy.name} (toy, ${o.toy.discountPercent}% bundle discount)`, qty: 1, unitPriceInclVAT: o.toy.price, ...split(o.toy.price) }] : []),
+      ...(o.item ? [{ item: `${o.item.name} (${o.item.code}) size ${o.item.size}${o.item.multiBuyOff ? ` (KSh ${o.item.multiBuyOff} off each, multi-pair)` : ''}`, qty: o.item.qty, unitPriceInclVAT: o.item.unitPrice, ...split(o.item.unitPrice * o.item.qty) }] : []),
+      ...(o.toy ? [{ item: `${o.toy.name} (toy${o.toy.discountPercent ? `, ${o.toy.discountPercent}% bundle discount` : ''})`, qty: 1, unitPriceInclVAT: o.toy.price, ...split(o.toy.price) }] : []),
       ...(o.deliveryFee > 0 ? [{ item: `Delivery (${o.delivery ? o.delivery.name : 'Matatu parcel'}) to ${o.customer.town}`, qty: 1, unitPriceInclVAT: o.deliveryFee, ...split(o.deliveryFee) }] : []),
     ],
     totalInclVAT: o.total,

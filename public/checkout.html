@@ -25,6 +25,13 @@
     <h1 style="margin:32px 0 0;font-size:clamp(30px,4vw,40px)">Checkout</h1>
     <div class="checkout">
       <div class="checkout-main">
+        <section class="panel" id="toyOrder" hidden>
+          <h2>1. Your toy</h2>
+          <div class="fields"><label class="wide">Toy<select id="toyOnlySel"></select></label></div>
+          <div class="toy-pick"><img id="toImg" alt=""><div><b id="toName"></b><div><b class="now" id="toPrice"></b></div><small>Subject to availability. We confirm it's in stock before you pay.</small></div></div>
+          <a class="btn btn-outline add-shoes" id="addShoes" href="#" hidden></a>
+        </section>
+
         <section class="panel bundle-panel" id="bundle" hidden>
           <div class="bundle-head"><span class="off-badge big" aria-hidden="true"><b>20%</b><small>OFF</small></span>
             <div><h2>Christmas deal: 20% off a toy</h2>
@@ -37,9 +44,9 @@
           <div class="toy-pick" id="toyPick" hidden><img id="toyImg" alt=""><div><b id="toyName"></b><div><s id="toyWas"></s> <b class="now" id="toyNow"></b></div><small>You save <span id="toySave"></span></small></div></div>
         </section>
 
-        <section class="panel"><h2>1. Choose a style</h2><div class="styles" id="styles"></div></section>
+        <section class="panel" id="secStyle"><h2>1. Choose a style</h2><div class="styles" id="styles"></div></section>
 
-        <section class="panel">
+        <section class="panel" id="secSize">
           <h2>2. Pick a size</h2>
           <p class="hint" id="bandHint"></p>
           <div class="sizes-row" role="group" aria-label="Shoe size" id="sizes"></div>
@@ -52,7 +59,7 @@
         </section>
 
         <section class="panel">
-          <h2>3. Delivery details</h2>
+          <h2 id="hDel">3. Delivery details</h2>
           <p class="hint">We deliver to all major towns. Choose your town, then how you'd like it sent.</p>
           <div class="fields">
             <label>Full name<input id="name" autocomplete="name" placeholder="e.g. Jane Wanjiku" required></label>
@@ -64,7 +71,7 @@
         </section>
 
         <section class="panel">
-          <h2>4. Your M-Pesa number</h2>
+          <h2 id="hPay">4. Your M-Pesa number</h2>
           <div class="fields"><label>Phone number<input id="phone" type="tel" inputmode="numeric" autocomplete="tel" placeholder="07XX XXX XXX" required></label></div>
           <p class="hint" style="margin:12px 0 0" id="payHint"></p>
         </section>
@@ -74,9 +81,9 @@
         <h2 style="margin:0">Order summary</h2>
         <div class="sum-product"><img id="sumImg" alt=""><div><b id="sumName" class="display"></b><div style="font-size:13px;color:var(--muted)">Code <span id="sumCode"></span></div><span class="badge" id="sumLimited" hidden>Limited stock</span></div></div>
         <div class="rows">
-          <div><span>Size</span><b id="sumSize">Not chosen</b></div>
+          <div id="rowSize"><span>Size</span><b id="sumSize">Not chosen</b></div>
           <div><span>Price each</span><b id="sumUnit">—</b></div>
-          <div><span>Quantity</span><b id="sumQty">1</b></div>
+          <div id="rowQty"><span>Quantity</span><b id="sumQty">1</b></div>
           <div id="sumToyRow" hidden><span id="sumToyName"></span><b id="sumToy"></b></div>
           <div><span>Delivery to <span id="sumTown"></span></span><b id="sumFee"></b></div>
         </div>
@@ -106,7 +113,9 @@ fetch('/api/catalogue').then((r) => r.json()).then((c) => {
   renderMethods();
   $('payHint').textContent = "We'll first confirm your size is in stock, then you pay by M-Pesa. Don't pay until we confirm.";
   $('submit').textContent = 'Place order';
-  setupBundle(new URLSearchParams(location.search).get('toy'));
+  const qs = new URLSearchParams(location.search);
+  if (qs.get('toy') && !qs.get('style') && !qs.get('shoes') && setupToyOnly(qs.get('toy'))) { update(); return; }
+  setupBundle(qs.get('toy'));
   renderStyles(available); renderSizes(); update();
 });
 
@@ -123,7 +132,30 @@ function renderSizes() {
   }
   $('sizes').innerHTML = html;
 }
-let method = 'matatu', toy = null;
+let method = 'matatu', toy = null, toyOnly = null;
+function setupToyOnly(wanted) {
+  const toys = (cat.toys || []).filter((t) => t.inStock && t.price);
+  const t = toys.find((x) => x.id === wanted); if (!t) return false;
+  toyOnly = t;
+  ['secStyle', 'secSize', 'bundle'].forEach((id) => { $(id).hidden = true; });
+  $('toyOrder').hidden = false; $('rowSize').hidden = true; $('rowQty').hidden = true;
+  $('hDel').textContent = '2. Delivery details'; $('hPay').textContent = '3. Your M-Pesa number';
+  $('payHint').textContent = "We'll first confirm the toy is still available, then you pay by M-Pesa. Don't pay until we confirm.";
+  $('toyOnlySel').innerHTML = toys.map((x) => `<option value="${esc(x.id)}" ${x.id === t.id ? 'selected' : ''}>${esc(x.name)}: KSh ${fmt(x.price)}</option>`).join('');
+  $('toyOnlySel').onchange = () => { toyOnly = toys.find((x) => x.id === $('toyOnlySel').value); showToyOnly(); update(); };
+  showToyOnly(); return true;
+}
+function showToyOnly() {
+  const t = toyOnly;
+  $('toImg').src = t.image || ''; $('toName').textContent = t.name; $('toPrice').textContent = 'KSh ' + fmt(t.price);
+  const dealOn = cat.bundle && !t.noBundle && !(cat.bundle.endsAt && Date.now() > Date.parse(cat.bundle.endsAt));
+  $('addShoes').hidden = !dealOn;
+  if (dealOn) {
+    $('addShoes').href = `/checkout?toy=${encodeURIComponent(t.id)}&shoes=1#bundle`;
+    $('addShoes').innerHTML = `Add school shoes and pay <b>KSh ${fmt(toyPrice(t))}</b> for this toy (${cat.bundle.toyDiscountPercent}% off)`;
+  }
+  history.replaceState(null, '', `/checkout?toy=${encodeURIComponent(t.id)}`);
+}
 const toyPrice = (t) => Math.round((t.price * (100 - cat.bundle.toyDiscountPercent)) / 100 / 10) * 10;
 function setupBundle(wanted) {
   const toys = (cat.toys || []).filter((t) => t.inStock && t.price && !t.noBundle);
@@ -149,6 +181,15 @@ const priceFor = (n) => (cat.priceBands.find((b) => n >= b.min && n <= b.max) ||
 const multiOff = (q) => (cat.multiBuy && q >= cat.multiBuy.minQty ? cat.multiBuy.amountOffEach : 0);
 function update() {
   const fee = cat.delivery[$('town').value][method];
+  $('sumTown').textContent = $('town').value + ' (' + cat.deliveryMethods.find((m) => m.id === method).name + ')'; $('sumFee').textContent = fee ? 'KSh ' + fmt(fee) : 'Free';
+  if (toyOnly) {
+    $('sumImg').src = toyOnly.image || ''; $('sumImg').alt = toyOnly.name;
+    $('sumName').textContent = toyOnly.name; $('sumCode').textContent = toyOnly.brand || '';
+    $('sumLimited').hidden = !toyOnly.limited; $('sumToyRow').hidden = true;
+    $('sumUnit').textContent = 'KSh ' + fmt(toyOnly.price);
+    $('sumTotal').textContent = fmt(toyOnly.price + fee);
+    return;
+  }
   const listUnit = size ? priceFor(size) : 0;
   const off = multiOff(qty);
   const pct = off;
@@ -186,7 +227,7 @@ function showError(msg) { $('error').textContent = msg; $('error').hidden = !msg
 
 $('form').addEventListener('submit', async (e) => {
   e.preventDefault(); showError('');
-  if (!size) return showError('Please pick a size.');
+  if (!toyOnly && !size) return showError('Please pick a size.');
   if (!$('name').value.trim()) return showError('Please enter your name.');
   const digits = $('phone').value.replace(/\D/g, '');
   if (!/^(0[17]\d{8}|254[17]\d{8})$/.test(digits)) return showError('Enter a valid Safaricom number, e.g. 0712 345 678.');
@@ -195,7 +236,9 @@ $('form').addEventListener('submit', async (e) => {
   $('submit').disabled = true;
   try {
     const r = await fetch('/api/order', { method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ code: product.code, size, qty, name: $('name').value, town: $('town').value, stage: $('stage').value, phone: $('phone').value, method, toyId: toy ? toy.id : null, kraPin }) });
+      body: JSON.stringify(toyOnly
+        ? { toyId: toyOnly.id, name: $('name').value, town: $('town').value, stage: $('stage').value, phone: $('phone').value, method, kraPin }
+        : { code: product.code, size, qty, name: $('name').value, town: $('town').value, stage: $('stage').value, phone: $('phone').value, method, toyId: toy ? toy.id : null, kraPin }) });
     const data = await r.json();
     if (!r.ok) throw new Error(data.error || 'Something went wrong.');
     location.href = `/order?no=${encodeURIComponent(data.orderNo)}&k=${encodeURIComponent(data.key)}`;

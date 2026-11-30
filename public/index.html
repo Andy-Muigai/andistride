@@ -428,9 +428,9 @@ fetch('/api/catalogue').then((r) => r.json()).then((cat) => {
           ${t.limited ? '<span class="badge">Limited stock</span>' : ''}
           <div class="card-foot">
             <span class="price">${t.price ? 'KSh ' + fmt(t.price) : 'Price on request'}</span>
-            <a class="btn btn-primary" href="${ask}">${t.price ? 'Order' : 'Ask'}</a>
+            <a class="btn btn-primary" href="${t.price && t.inStock ? `/checkout?toy=${encodeURIComponent(t.id)}` : ask}">${t.price ? 'Order' : 'Ask'}</a>
           </div>
-          ${t.price && cat.bundle && !t.noBundle ? `<a class="bundle-link" href="/checkout?toy=${encodeURIComponent(t.id)}">KSh ${fmt(Math.round(t.price * (100 - cat.bundle.toyDiscountPercent) / 1000) * 10)} with school shoes</a>` : ''}
+          ${t.price && cat.bundle && !t.noBundle ? `<a class="bundle-link" href="/checkout?toy=${encodeURIComponent(t.id)}&shoes=1#bundle">KSh ${fmt(Math.round(t.price * (100 - cat.bundle.toyDiscountPercent) / 1000) * 10)} with school shoes</a>` : ''}
         </div>
       </article>`;
     }).join('') || '<p class="toy-none">No toys match. Try another price or brand, or <a href="https://wa.me/' + cat.business.whatsapp + '">ask us on WhatsApp</a>.</p>';

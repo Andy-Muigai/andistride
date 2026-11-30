@@ -45,8 +45,8 @@ function steps(st) {
 }
 function itemBox(o) {
   return `<div class="paybox item">${o.image ? `<img src="${esc(o.image)}" alt="">` : ''}<div>
-    <b>${esc(o.item.name)}</b> · size ${o.item.size} · qty ${o.item.qty}<br>
-    ${o.toy ? `+ ${esc(o.toy.name)} (${o.toy.discountPercent}% off): KSh ${fmt(o.toy.price)}<br>` : ''}
+    ${o.item ? `<b>${esc(o.item.name)}</b> · size ${o.item.size} · qty ${o.item.qty}<br>` : ''}
+    ${o.toy ? (o.item ? `+ ${esc(o.toy.name)} (${o.toy.discountPercent}% off): KSh ${fmt(o.toy.price)}<br>` : `<b>${esc(o.toy.name)}</b>: KSh ${fmt(o.toy.price)}<br>`) : ''}
     ${o.deliveryMethod === 'pickup' ? 'Collect from our shop: Free' : `Delivery to ${esc(o.town)} (${esc(o.deliveryName)}): KSh ${fmt(o.deliveryFee)}`}<br><b>Total: KSh ${fmt(o.total)}</b></div></div>`;
 }
 const wa = (o, text) => `https://wa.me/${o.whatsapp}?text=${encodeURIComponent(text)}`;
@@ -55,12 +55,12 @@ function view(o) {
   const head = `<h1>Order ${esc(o.orderNo)}</h1>${steps(o.status)}`;
   switch (o.status) {
     case 'AWAITING_CONFIRMATION':
-      return head + `<p><b>We're checking that your size is in stock.</b> Please don't pay yet — this page updates by itself once we confirm, and we'll also message you on WhatsApp.</p>${itemBox(o)}
+      return head + `<p><b>We're checking that ${o.item ? 'your size is' : 'the toy is'} in stock.</b> Please don't pay yet — this page updates by itself once we confirm, and we'll also message you on WhatsApp.</p>${itemBox(o)}
         <a class="btn btn-outline" href="${wa(o, `Hi Andistride, checking on order ${o.orderNo}.`)}">Ask on WhatsApp</a>
         <p style="font-size:14px">Bookmark this page to come back to your order.</p>`;
     case 'UNAVAILABLE':
       return head + `<p><b>Sorry — this item isn't available right now.</b></p>${o.note ? `<div class="paybox">${esc(o.note)}</div>` : ''}${itemBox(o)}
-        <div style="display:flex;flex-wrap:wrap;gap:12px;justify-content:center"><a class="btn btn-primary" href="/checkout?style=${encodeURIComponent(o.item.code)}">Choose another size or style</a>
+        <div style="display:flex;flex-wrap:wrap;gap:12px;justify-content:center">${o.item ? `<a class="btn btn-primary" href="/checkout?style=${encodeURIComponent(o.item.code)}">Choose another size or style</a>` : `<a class="btn btn-primary" href="/#toys">Choose another toy</a>`}
         <a class="btn btn-outline" href="${wa(o, `Hi Andistride, about order ${o.orderNo} that isn't available…`)}">Talk to us on WhatsApp</a></div>`;
     case 'AWAITING_PAYMENT':
     case 'FAILED':
