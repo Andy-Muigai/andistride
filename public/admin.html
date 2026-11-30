@@ -38,6 +38,25 @@ th,td{text-align:left;padding:6px 4px;border-bottom:1px solid var(--line)}
 td.n,th.n{text-align:right}
 .login{max-width:380px;margin:70px auto;display:flex;flex-direction:column;gap:14px}
 .search{flex:1 1 220px}
+#walkin{border:0;border-radius:18px;padding:0;width:min(720px,94vw);max-height:92vh;box-shadow:0 20px 60px rgba(0,0,0,.3)}
+#walkin::backdrop{background:rgba(10,30,60,.45)}
+#wiForm{padding:20px 22px;display:flex;flex-direction:column;gap:14px}
+.wi-head{display:flex;justify-content:space-between;align-items:center}.wi-head h2{margin:0;font-size:22px}
+.wi-x{background:none;border:0;font-size:28px;line-height:1;cursor:pointer;color:var(--muted);min-width:44px;min-height:44px}
+.wi-hint{margin:0;color:var(--muted);font-size:14px}
+.wi-line{display:grid;grid-template-columns:2fr 1fr .8fr auto auto;gap:10px;align-items:end;padding:12px;border:1px solid var(--sky);border-radius:12px;margin-bottom:8px}
+.wi-line label,.wi-grid label{display:flex;flex-direction:column;gap:4px;font-weight:600;font-size:13px}
+.wi-line select,.wi-line input,.wi-grid input{font:inherit;font-weight:500;min-height:44px;padding:8px 10px;border:1px solid var(--sky);border-radius:10px;background:#fff;width:100%}
+.wi-amt{font-weight:700;padding-bottom:12px;white-space:nowrap}
+.wi-rm{background:none;border:0;font-size:24px;color:#C8102E;cursor:pointer;min-width:44px;min-height:44px}
+.wi-add{display:flex;gap:10px;flex-wrap:wrap}
+.wi-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.wi-pay{border:0;padding:0;margin:0;display:flex;gap:16px;align-items:center;flex-wrap:wrap}.wi-pay legend{font-weight:600;font-size:13px;margin-bottom:4px}
+.wi-pay label{flex-direction:row;align-items:center;gap:6px;font-weight:500;font-size:15px;min-height:44px}
+.wi-total{display:flex;justify-content:space-between;align-items:center;font-size:18px;padding:12px 14px;background:#eef5fc;border-radius:12px}
+.wi-err{margin:0;color:#C8102E;font-weight:600}
+.wi-foot{display:flex;justify-content:flex-end;gap:10px}
+@media (max-width:640px){.wi-line{grid-template-columns:1fr 1fr;}.wi-line label:first-child{grid-column:1/-1}.wi-grid{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -62,6 +81,7 @@ td.n,th.n{text-align:right}
     <div class="admin-head">
       <h1>Orders</h1>
       <input class="search" id="search" type="search" placeholder="Search name, phone, order no." aria-label="Search orders">
+      <button class="btn btn-primary" id="walkinBtn" type="button">+ Walk-in sale</button>
     </div>
     <div class="stats" id="stats"></div>
     <div class="filters" role="group" aria-label="Filter by status" id="filters" style="margin-bottom:16px"></div>
@@ -69,12 +89,37 @@ td.n,th.n{text-align:right}
   </section>
 </main>
 
+<dialog id="walkin" aria-labelledby="wiTitle">
+  <form id="wiForm" method="dialog">
+    <div class="wi-head"><h2 id="wiTitle">Walk-in sale</h2><button type="button" class="wi-x" id="wiClose" aria-label="Close">×</button></div>
+    <p class="wi-hint">Record a sale made in the shop. It's saved as paid and collected, with eTIMS figures ready.</p>
+    <div id="wiLines"></div>
+    <div class="wi-add">
+      <button type="button" class="btn btn-outline" id="wiAddShoe">+ Shoes</button>
+      <button type="button" class="btn btn-outline" id="wiAddToy">+ Toy</button>
+    </div>
+    <div class="wi-grid">
+      <label>Customer name <small>(optional)</small><input id="wiName" maxlength="80" placeholder="Walk-in customer"></label>
+      <label>Phone <small>(optional)</small><input id="wiPhone" type="tel" inputmode="numeric" placeholder="07XX XXX XXX"></label>
+      <label>KRA PIN <small>(optional)</small><input id="wiPin" maxlength="11" placeholder="A012345678Z" style="text-transform:uppercase"></label>
+      <fieldset class="wi-pay"><legend>Paid by</legend>
+        <label><input type="radio" name="wiPay" value="mpesa" checked> M-Pesa</label>
+        <label><input type="radio" name="wiPay" value="cash"> Cash</label>
+      </fieldset>
+      <label id="wiCodeWrap">M-Pesa code<input id="wiCode" maxlength="20" placeholder="e.g. SKL4ABC123" style="text-transform:uppercase"></label>
+    </div>
+    <div class="wi-total"><span>Total</span><b>KSh <span id="wiTotal">0</span></b></div>
+    <p class="wi-err" id="wiErr" hidden></p>
+    <div class="wi-foot"><button type="button" class="btn btn-outline" id="wiCancel">Cancel</button><button type="submit" class="btn btn-primary" id="wiSave">Save sale</button></div>
+  </form>
+</dialog>
+
 <script>
 const $ = (id) => document.getElementById(id);
 const fmt = (n) => Number(n || 0).toLocaleString('en-KE');
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
 const LABEL = { AWAITING_CONFIRMATION: 'To confirm', UNAVAILABLE: 'Not available', AWAITING_PAYMENT: 'Awaiting payment', PENDING: 'Prompt sent', PAID: 'Paid', DISPATCHED: 'Dispatched', DELIVERED: 'Delivered', CANCELLED: 'Cancelled', FAILED: 'Payment failed', AMOUNT_MISMATCH: 'Amount mismatch' };
-const FILTERS = [['ALL', 'All'], ['AWAITING_CONFIRMATION', 'To confirm'], ['UNPAID', 'Awaiting payment'], ['PAID', 'Paid – to dispatch'], ['DISPATCHED', 'Dispatched'], ['DELIVERED', 'Delivered'], ['CANCELLED', 'Cancelled'], ['UNAVAILABLE', 'Not available']];
+const FILTERS = [['ALL', 'All'], ['NEEDS_ETIMS', 'Needs eTIMS'], ['WALKIN', 'Walk-in'], ['AWAITING_CONFIRMATION', 'To confirm'], ['UNPAID', 'Awaiting payment'], ['PAID', 'Paid – to dispatch'], ['DISPATCHED', 'Dispatched'], ['DELIVERED', 'Delivered'], ['CANCELLED', 'Cancelled'], ['UNAVAILABLE', 'Not available']];
 let token = '';
 try { token = localStorage.getItem('andistrideAdmin') || ''; } catch (e) {}
 let orders = [], filter = 'ALL', q = '';
@@ -107,9 +152,11 @@ $('filters').onclick = (e) => { const b = e.target.closest('[data-f]'); if (b) {
 
 function matches(o) {
   if (filter === 'UNPAID' && !['AWAITING_PAYMENT', 'PENDING', 'FAILED', 'AMOUNT_MISMATCH'].includes(o.status)) return false;
-  if (!['ALL', 'UNPAID'].includes(filter) && o.status !== filter) return false;
+  if (filter === 'NEEDS_ETIMS' && !(['PAID', 'DISPATCHED', 'DELIVERED'].includes(o.status) && !o.etimsNo)) return false;
+  if (filter === 'WALKIN' && o.channel !== 'walkin') return false;
+  if (!['ALL', 'UNPAID', 'NEEDS_ETIMS', 'WALKIN'].includes(filter) && o.status !== filter) return false;
   if (!q) return true;
-  return [o.orderNo, o.customer.name, o.customer.phone, o.customer.town, o.mpesaReceipt].join(' ').toLowerCase().includes(q);
+  return [o.orderNo, o.customer.name, o.customer.phone, o.customer.town, o.mpesaReceipt, o.customer.kraPin].join(' ').toLowerCase().includes(q);
 }
 function render() {
   const paid = orders.filter((o) => ['PAID', 'DISPATCHED', 'DELIVERED'].includes(o.status));
@@ -126,7 +173,8 @@ function render() {
 }
 function card(o) {
   const c = o.customer, i = o.item, when = new Date(o.createdAt).toLocaleString('en-KE', { dateStyle: 'medium', timeStyle: 'short' });
-  const phone = '0' + String(c.phone).slice(3);
+  const phone = c.phone ? '0' + String(c.phone).slice(3) : '';
+  const walkin = o.channel === 'walkin';
   const wa = `https://wa.me/${c.phone}?text=${encodeURIComponent(`Hi ${c.name}, this is Andistride about order ${o.orderNo}. `)}`;
   const btn = (status, label, cls = 'btn-outline') => `<button type="button" class="btn ${cls}" data-act="${status}" data-no="${o.orderNo}">${label}</button>`;
   let acts = '';
@@ -135,17 +183,25 @@ function card(o) {
   const pickup = o.delivery && o.delivery.method === 'pickup';
   if (o.status === 'PAID') acts += btn('DISPATCHED', pickup ? 'Ready to collect' : 'Mark dispatched', 'btn-primary') + btn('ETIMS', o.etimsNo ? 'Edit eTIMS no.' : 'Add eTIMS no.');
   if (o.status === 'DISPATCHED') acts += btn('DELIVERED', pickup ? 'Mark collected' : 'Mark delivered', 'btn-primary') + btn('ETIMS', o.etimsNo ? 'Edit eTIMS no.' : 'Add eTIMS no.');
+  if (o.status === 'DELIVERED') acts += btn('ETIMS', o.etimsNo ? 'Edit eTIMS no.' : 'Add eTIMS no.', o.etimsNo ? 'btn-outline' : 'btn-primary');
   if (['CANCELLED', 'UNAVAILABLE'].includes(o.status)) acts += btn('AWAITING_CONFIRMATION', 'Reopen');
-  acts += `<a class="btn btn-outline" href="${wa}">WhatsApp</a><a class="btn btn-outline" href="tel:+${c.phone}">Call</a>`;
+  if (c.phone) acts += `<a class="btn btn-outline" href="${wa}">WhatsApp</a><a class="btn btn-outline" href="tel:+${c.phone}">Call</a>`;
+  const itemsHtml = o.lines
+    ? o.lines.map((l) => l.kind === 'shoe'
+        ? `<div><strong>${esc(l.name)}</strong> (${esc(l.code)}) · size ${l.size} · qty ${l.qty} · KSh ${fmt(l.unitPrice)} each</div>`
+        : `<div>Toy: <strong>${esc(l.name)}</strong> · qty ${l.qty} · KSh ${fmt(l.unitPrice)}${l.discountPercent ? ` (${l.discountPercent}% bundle)` : ''}</div>`).join('')
+    : `<div><strong>${esc(i.name)}</strong> (${esc(i.code)}) · size ${i.size} · qty ${i.qty}</div>
+      ${o.toy ? `<div>+ Toy: <strong>${esc(o.toy.name)}</strong> · KSh ${fmt(o.toy.price)} (${o.toy.discountPercent}% bundle)</div>` : ''}`;
   const rows = o.etims.lines.map((l) => `<tr><td>${esc(l.item)}</td><td class="n">${l.qty}</td><td class="n">${fmt(l.net)}</td><td class="n">${fmt(l.vat)}</td><td class="n">${fmt(l.gross)}</td></tr>`).join('');
   return `<article class="order">
     <div class="order-top"><b>${esc(o.orderNo)}</b><span class="st st-${esc(o.status)}">${esc(LABEL[o.status] || o.status)}</span></div>
     <div class="meta">
-      <div><strong>${esc(i.name)}</strong> (${esc(i.code)}) · size ${i.size} · qty ${i.qty}</div>
-      ${o.toy ? `<div>+ Toy: <strong>${esc(o.toy.name)}</strong> · KSh ${fmt(o.toy.price)} (${o.toy.discountPercent}% bundle)</div>` : ''}
-      <div>${esc(c.name)} · ${esc(phone)}</div>
-      <div>Deliver to <strong>${esc(c.town)}</strong> by <strong>${esc(o.delivery ? o.delivery.name : 'Matatu parcel')}</strong>${c.stage ? ' · ' + esc(c.stage) : ''}</div>
-      <div>Total <strong>KSh ${fmt(o.total)}</strong> (incl. delivery KSh ${fmt(o.deliveryFee)}) · ${esc(when)}</div>
+      ${itemsHtml}
+      <div>${esc(c.name)}${phone ? ' · ' + esc(phone) : ''}</div>
+      <div>KRA PIN: ${c.kraPin ? `<strong>${esc(c.kraPin)}</strong>` : '<span style="color:var(--muted)">not given</span>'}</div>
+      ${walkin ? '<div><strong>Sold in shop</strong></div>' : `<div>Deliver to <strong>${esc(c.town)}</strong> by <strong>${esc(o.delivery ? o.delivery.name : 'Matatu parcel')}</strong>${c.stage ? ' · ' + esc(c.stage) : ''}</div>`}
+      <div>Total <strong>KSh ${fmt(o.total)}</strong>${walkin ? '' : ` (incl. delivery KSh ${fmt(o.deliveryFee)})`} · ${esc(when)}</div>
+      ${o.payment === 'cash' ? '<div>Paid in <strong>cash</strong></div>' : ''}
       ${o.mpesaReceipt ? `<div>M-Pesa code: <strong>${esc(o.mpesaReceipt)}</strong></div>` : ''}
       ${o.note ? `<div>Note: ${esc(o.note)}</div>` : ''}
       ${o.etimsNo ? `<div>eTIMS invoice: <strong>${esc(o.etimsNo)}</strong></div>` : ''}
@@ -191,6 +247,82 @@ $('orders').addEventListener('click', async (e) => {
       location.href = `https://wa.me/${updated.customer.phone}?text=${encodeURIComponent(msgs[act])}`;
     }
   } catch (err) { alert(err.message); b.disabled = false; }
+});
+
+// ---------- Walk-in sale ----------
+let cat = null, wiLines = [];
+const priceFor = (n) => (cat.priceBands.find((b) => n >= b.min && n <= b.max) || {}).price;
+async function openWalkin() {
+  if (!cat) cat = await fetch('/api/catalogue').then((r) => r.json());
+  wiLines = []; addShoe();
+  ['wiName', 'wiPhone', 'wiPin', 'wiCode'].forEach((id) => { $(id).value = ''; });
+  document.querySelector('input[name=wiPay][value=mpesa]').checked = true; $('wiCodeWrap').hidden = false;
+  $('wiErr').hidden = true; $('walkin').showModal();
+}
+function addShoe() { const p = cat.products[0]; wiLines.push({ kind: 'shoe', code: p.code, size: p.minSize, qty: 1 }); drawLines(); }
+function addToy() { const t = cat.toys.find((x) => x.price && x.inStock) || cat.toys[0]; wiLines.push({ kind: 'toy', id: t.id, qty: 1, price: '' }); drawLines(); }
+function wiCalc() {
+  const pairs = wiLines.filter((l) => l.kind === 'shoe').reduce((n, l) => n + l.qty, 0);
+  const off = cat.multiBuy && pairs >= cat.multiBuy.minQty ? cat.multiBuy.amountOffEach : 0;
+  const bundleOn = cat.bundle && (!cat.bundle.endsAt || Date.now() <= Date.parse(cat.bundle.endsAt));
+  let used = false;
+  return wiLines.map((l) => {
+    if (l.kind === 'shoe') return { ...l, unit: priceFor(l.size) - off };
+    const t = cat.toys.find((x) => x.id === l.id); let unit = t.price || 0;
+    if (pairs && bundleOn && !used && !t.noBundle && t.price) { unit = Math.round((t.price * (100 - cat.bundle.toyDiscountPercent)) / 100 / 10) * 10; used = true; }
+    return { ...l, auto: unit, unit: l.price !== '' ? Number(l.price) || 0 : unit };
+  });
+}
+function drawLines() {
+  const calc = wiCalc();
+  $('wiLines').innerHTML = wiLines.map((l, n) => {
+    const c = calc[n];
+    if (l.kind === 'shoe') {
+      const p = cat.products.find((x) => x.code === l.code);
+      const sizes = Array.from({ length: p.maxSize - p.minSize + 1 }, (_, k) => p.minSize + k);
+      return `<div class="wi-line" data-n="${n}">
+        <label>Shoe style<select data-f="code">${cat.products.map((x) => `<option value="${esc(x.code)}" ${x.code === l.code ? 'selected' : ''}>${esc(x.name)} (${esc(x.code)})</option>`).join('')}</select></label>
+        <label>Size<select data-f="size">${sizes.map((s) => `<option ${s === l.size ? 'selected' : ''}>${s}</option>`).join('')}</select></label>
+        <label>Qty<input data-f="qty" type="number" min="1" max="50" value="${l.qty}"></label>
+        <div class="wi-amt">KSh ${fmt(c.unit * l.qty)}</div><button type="button" class="wi-rm" data-rm="${n}" aria-label="Remove">×</button></div>`;
+    }
+    return `<div class="wi-line" data-n="${n}">
+      <label>Toy<select data-f="id">${cat.toys.map((x) => `<option value="${esc(x.id)}" ${x.id === l.id ? 'selected' : ''}>${esc(x.name)}${x.price ? ' – ' + fmt(x.price) : ''}</option>`).join('')}</select></label>
+      <label>Price each<input data-f="price" type="number" min="1" placeholder="${c.auto}" value="${l.price}"></label>
+      <label>Qty<input data-f="qty" type="number" min="1" max="50" value="${l.qty}"></label>
+      <div class="wi-amt">KSh ${fmt(c.unit * l.qty)}</div><button type="button" class="wi-rm" data-rm="${n}" aria-label="Remove">×</button></div>`;
+  }).join('') || '<p class="wi-hint">Add shoes or a toy.</p>';
+  $('wiTotal').textContent = fmt(calc.reduce((s, c) => s + c.unit * c.qty, 0));
+}
+$('wiLines').addEventListener('change', (e) => {
+  const row = e.target.closest('[data-n]'); if (!row) return;
+  const l = wiLines[row.dataset.n], f = e.target.dataset.f;
+  if (f === 'code') { l.code = e.target.value; const p = cat.products.find((x) => x.code === l.code); l.size = Math.min(Math.max(l.size, p.minSize), p.maxSize); }
+  else if (f === 'size') l.size = Number(e.target.value);
+  else if (f === 'qty') l.qty = Math.max(1, Math.min(50, Number(e.target.value) || 1));
+  else if (f === 'id') { l.id = e.target.value; l.price = ''; }
+  else if (f === 'price') l.price = e.target.value;
+  setTimeout(drawLines, 0);
+});
+$('wiLines').addEventListener('click', (e) => { const b = e.target.closest('[data-rm]'); if (b) { wiLines.splice(Number(b.dataset.rm), 1); drawLines(); } });
+$('wiAddShoe').onclick = addShoe; $('wiAddToy').onclick = addToy;
+$('walkinBtn').onclick = () => openWalkin().catch((err) => alert(err.message));
+$('wiClose').onclick = $('wiCancel').onclick = () => $('walkin').close();
+document.querySelectorAll('input[name=wiPay]').forEach((r) => { r.onchange = () => { $('wiCodeWrap').hidden = r.value === 'cash' && r.checked; }; });
+$('wiForm').addEventListener('submit', async (e) => {
+  e.preventDefault(); $('wiErr').hidden = true;
+  if (!wiLines.length) { $('wiErr').textContent = 'Add at least one item.'; $('wiErr').hidden = false; return; }
+  const pin = $('wiPin').value.trim().toUpperCase();
+  if (pin && !/^[AP]\d{9}[A-Z]$/.test(pin)) { $('wiErr').textContent = 'KRA PIN should look like A012345678Z.'; $('wiErr').hidden = false; return; }
+  const payment = document.querySelector('input[name=wiPay]:checked').value;
+  $('wiSave').disabled = true;
+  try {
+    const o = await api('/api/admin/walkin', { method: 'POST', body: JSON.stringify({
+      lines: wiLines.map((l) => (l.kind === 'shoe' ? { kind: 'shoe', code: l.code, size: l.size, qty: l.qty } : { kind: 'toy', id: l.id, qty: l.qty, price: l.price })),
+      name: $('wiName').value, phone: $('wiPhone').value, kraPin: pin, payment, mpesaCode: $('wiCode').value }) });
+    orders.unshift(o); filter = 'ALL'; render(); $('walkin').close();
+  } catch (err) { $('wiErr').textContent = err.message; $('wiErr').hidden = false; }
+  finally { $('wiSave').disabled = false; }
 });
 
 if (token) loadOrders().catch(() => {});

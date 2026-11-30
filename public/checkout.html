@@ -59,6 +59,7 @@
             <label>Town<select id="town"></select></label>
             <fieldset class="wide methods"><legend>Delivery option</legend><div id="methods"></div></fieldset>
             <label class="wide">Preferred sacco, courier branch or pick-up point (optional)<input id="stage" maxlength="80" placeholder="e.g. your sacco, G4S Kisumu branch"></label>
+            <label class="wide">KRA PIN (optional)<input id="kraPin" maxlength="11" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="e.g. A012345678Z" style="text-transform:uppercase"><small class="pin-hint">Add it to get an official eTIMS tax invoice in your name. Businesses and schools need it to claim VAT.</small></label>
           </div>
         </section>
 
@@ -189,10 +190,12 @@ $('form').addEventListener('submit', async (e) => {
   if (!$('name').value.trim()) return showError('Please enter your name.');
   const digits = $('phone').value.replace(/\D/g, '');
   if (!/^(0[17]\d{8}|254[17]\d{8})$/.test(digits)) return showError('Enter a valid Safaricom number, e.g. 0712 345 678.');
+  const kraPin = $('kraPin').value.trim().toUpperCase().replace(/\s/g, '');
+  if (kraPin && !/^[AP]\d{9}[A-Z]$/.test(kraPin)) return showError('That KRA PIN doesn\'t look right. It should look like A012345678Z, or leave it blank.');
   $('submit').disabled = true;
   try {
     const r = await fetch('/api/order', { method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ code: product.code, size, qty, name: $('name').value, town: $('town').value, stage: $('stage').value, phone: $('phone').value, method, toyId: toy ? toy.id : null }) });
+      body: JSON.stringify({ code: product.code, size, qty, name: $('name').value, town: $('town').value, stage: $('stage').value, phone: $('phone').value, method, toyId: toy ? toy.id : null, kraPin }) });
     const data = await r.json();
     if (!r.ok) throw new Error(data.error || 'Something went wrong.');
     location.href = `/order?no=${encodeURIComponent(data.orderNo)}&k=${encodeURIComponent(data.key)}`;

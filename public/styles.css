@@ -418,3 +418,6 @@ section.block{padding-block:72px}
 .multi-note{margin:10px 0 0;padding:10px 14px;border-radius:12px;background:#fff4e5;color:#7a3e00;font-size:14px}
 .multi-banner{margin-top:18px;padding:14px 18px;border-radius:14px;background:linear-gradient(90deg,#C8102E,#9B1C31);color:#fff;font-size:16px;line-height:1.5}
 .multi-banner a{color:#fff;font-weight:700;margin-left:6px;text-decoration:underline}
+
+.pin-hint{display:block;font-weight:400;font-size:13px;color:var(--muted);margin-top:4px}
+#kraPin::placeholder,#wiPin::placeholder,#wiCode::placeholder{text-transform:none}
