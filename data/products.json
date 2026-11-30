@@ -802,14 +802,8 @@
     "note": "20% off one toy when bought with school shoes, until Christmas Day",
     "endsAt": "2026-12-25T23:59:59+03:00"
   },
-  "multiBuy": [
-    {
-      "minQty": 2,
-      "percent": 5
-    },
-    {
-      "minQty": 3,
-      "percent": 10
-    }
-  ]
+  "multiBuy": {
+    "minQty": 2,
+    "amountOffEach": 100
+  }
 }

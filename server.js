@@ -20,8 +20,8 @@ const VAT_RATE = 0.16;
 const CATALOGUE_FILE = path.join(__dirname, 'data', 'products.json');
 const catalogue = () => JSON.parse(fs.readFileSync(CATALOGUE_FILE, 'utf8'));
 const priceForSize = (cat, size) => (cat.priceBands.find((b) => size >= b.min && size <= b.max) || {}).price;
-// Multi-pair discount: e.g. 2 pairs 5% off, 3+ pairs 10% off (per pair, rounded to KSh 10)
-const multiBuyPercent = (cat, qty) => ((cat.multiBuy || []).filter((m) => qty >= m.minQty).sort((a, b) => b.minQty - a.minQty)[0] || {}).percent || 0;
+// Multi-pair discount: KSh X off every pair when buying minQty or more
+const multiBuyOff = (cat, qty) => (cat.multiBuy && qty >= cat.multiBuy.minQty ? cat.multiBuy.amountOffEach : 0);
 
 // ---------- Orders store (JSON file; move to a database before heavy use) ----------
 const DB_FILE = path.join(__dirname, 'orders.json');
@@ -107,8 +107,8 @@ app.post('/api/order', async (req, res) => {
       toy = { id: t.id, name: t.name, brand: t.brand, listPrice: t.price, discountPercent: pct, price };
     }
     const listUnit = priceForSize(cat, s);
-    const multiPct = multiBuyPercent(cat, q);
-    const unit = Math.round((listUnit * (100 - multiPct)) / 100 / 10) * 10;
+    const multiOff = multiBuyOff(cat, q);
+    const unit = listUnit - multiOff;
     const deliveryFee = cat.delivery[town][method];
     const total = unit * q + (toy ? toy.price : 0) + deliveryFee;
     const db = load();
@@ -118,7 +118,7 @@ app.post('/api/order', async (req, res) => {
       status: 'AWAITING_CONFIRMATION', mode: PAYMENT_MODE, createdAt: new Date().toISOString(),
       customer: { name: String(name).trim(), phone: msisdn, town, stage: String(stage).slice(0, 80) },
       delivery: { method, name: methodInfo.name },
-      item: { code, name: product.name, size: s, qty: q, unitPrice: unit, listPrice: listUnit, multiBuyPercent: multiPct },
+      item: { code, name: product.name, size: s, qty: q, unitPrice: unit, listPrice: listUnit, multiBuyOff: multiOff },
       toy, deliveryFee, total,
     };
 
@@ -231,7 +231,7 @@ function etimsLines(o) {
     customer: o.customer.name,
     reference: `${o.orderNo} / M-Pesa ${o.mpesaReceipt || '-'}`,
     lines: [
-      { item: `${o.item.name} (${o.item.code}) size ${o.item.size}${o.item.multiBuyPercent ? ` (${o.item.multiBuyPercent}% multi-pair discount)` : ''}`, qty: o.item.qty, unitPriceInclVAT: o.item.unitPrice, ...split(o.item.unitPrice * o.item.qty) },
+      { item: `${o.item.name} (${o.item.code}) size ${o.item.size}${o.item.multiBuyOff ? ` (KSh ${o.item.multiBuyOff} off each, multi-pair)` : ''}`, qty: o.item.qty, unitPriceInclVAT: o.item.unitPrice, ...split(o.item.unitPrice * o.item.qty) },
       ...(o.toy ? [{ item: `${o.toy.name} (toy, ${o.toy.discountPercent}% bundle discount)`, qty: 1, unitPriceInclVAT: o.toy.price, ...split(o.toy.price) }] : []),
       ...(o.deliveryFee > 0 ? [{ item: `Delivery (${o.delivery ? o.delivery.name : 'Matatu parcel'}) to ${o.customer.town}`, qty: 1, unitPriceInclVAT: o.deliveryFee, ...split(o.deliveryFee) }] : []),
     ],
