@@ -48,6 +48,7 @@
             <output id="qty">1</output>
             <button type="button" id="inc" aria-label="Increase quantity">+</button>
           </div>
+          <p class="multi-note" id="multiNote" aria-live="polite"></p>
         </section>
 
         <section class="panel">
@@ -144,14 +145,20 @@ function renderMethods() {
       <span><b>${esc(m.name)}</b> — ${fees[m.id] ? 'KSh ' + fmt(fees[m.id]) : 'Free'}<small>${esc(m.note)}</small></span></label>`).join('');
 }
 const priceFor = (n) => (cat.priceBands.find((b) => n >= b.min && n <= b.max) || {}).price;
+const multiPct = (q) => ((cat.multiBuy || []).filter((m) => q >= m.minQty).sort((a, b) => b.minQty - a.minQty)[0] || {}).percent || 0;
 function update() {
   const fee = cat.delivery[$('town').value][method];
-  const unit = size ? priceFor(size) : 0;
+  const listUnit = size ? priceFor(size) : 0;
+  const pct = multiPct(qty);
+  const unit = Math.round((listUnit * (100 - pct)) / 100 / 10) * 10;
+  const next = (cat.multiBuy || []).filter((m) => m.minQty > qty).sort((a, b) => a.minQty - b.minQty)[0];
+  $('multiNote').innerHTML = (pct ? `<b>${pct}% off every pair</b> for buying ${qty} pairs.` : '<b>Buying for more than one child?</b> 2 pairs 5% off, 3 or more 10% off.')
+    + (pct && next ? ` Add ${next.minQty - qty} more for ${next.percent}% off.` : '');
   $('sumImg').src = product.image; $('sumImg').alt = product.name;
   $('sumName').textContent = product.name; $('sumCode').textContent = product.code;
   $('sumLimited').hidden = !product.limited;
   $('sumSize').textContent = size || 'Not chosen';
-  $('sumUnit').textContent = size ? 'KSh ' + fmt(unit) : '—';
+  $('sumUnit').innerHTML = size ? (pct ? `<s style="color:var(--muted);font-weight:500">${fmt(listUnit)}</s> KSh ${fmt(unit)}` : 'KSh ' + fmt(unit)) : '—';
   $('sumQty').textContent = qty; $('qty').textContent = qty;
   $('sumTown').textContent = $('town').value + ' (' + cat.deliveryMethods.find((m) => m.id === method).name + ')'; $('sumFee').textContent = fee ? 'KSh ' + fmt(fee) : 'Free';
   $('sumToyRow').hidden = !toy;

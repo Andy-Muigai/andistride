@@ -18,21 +18,21 @@
     {
       "min": 25,
       "max": 30,
-      "price": 3100,
+      "price": 3200,
       "label": "Little feet",
       "note": "Pre-school & lower primary"
     },
     {
       "min": 31,
       "max": 36,
-      "price": 3300,
+      "price": 3400,
       "label": "Growing feet",
       "note": "Upper primary"
     },
     {
       "min": 37,
       "max": 42,
-      "price": 3500,
+      "price": 3600,
       "label": "Big strides",
       "note": "Junior & senior secondary"
     }
@@ -801,5 +801,15 @@
     "toyDiscountPercent": 20,
     "note": "20% off one toy when bought with school shoes, until Christmas Day",
     "endsAt": "2026-12-25T23:59:59+03:00"
-  }
+  },
+  "multiBuy": [
+    {
+      "minQty": 2,
+      "percent": 5
+    },
+    {
+      "minQty": 3,
+      "percent": 10
+    }
+  ]
 }

@@ -413,3 +413,8 @@ section.block{padding-block:72px}
 .toy-none{grid-column:1/-1;padding:24px;background:#fff;border-radius:14px;text-align:center}
 .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 @media (max-width:760px){.toy-tools{grid-template-columns:1fr 1fr}.toy-tools .tt-search{grid-column:1/-1}.toy-tools label:last-child{grid-column:1/-1}}
+
+/* multi-pair discount */
+.multi-note{margin:10px 0 0;padding:10px 14px;border-radius:12px;background:#fff4e5;color:#7a3e00;font-size:14px}
+.multi-banner{margin-top:18px;padding:14px 18px;border-radius:14px;background:linear-gradient(90deg,#C8102E,#9B1C31);color:#fff;font-size:16px;line-height:1.5}
+.multi-banner a{color:#fff;font-weight:700;margin-left:6px;text-decoration:underline}
