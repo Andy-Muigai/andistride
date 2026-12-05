@@ -435,3 +435,8 @@ section.block{padding-block:72px}
 .new-cta b{font:800 20px Lexend,Inter,sans-serif;line-height:1.1}
 .new-cta small{font:600 13px Inter,sans-serif;line-height:1.35;opacity:.85}
 .new-cta em{font:800 14px Inter,sans-serif;font-style:normal;color:#C8102E}
+
+.card.is-new{position:relative}
+.card-img{position:relative;line-height:0}
+.card-img img{width:100%}
+.card-new{position:absolute;bottom:14px;left:14px;line-height:1;z-index:2;background:#C8102E;color:#fff;font:800 13px Inter,sans-serif;font-style:normal;letter-spacing:.08em;padding:6px 12px;border-radius:999px;box-shadow:0 3px 10px rgba(200,16,46,.35)}
