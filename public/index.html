@@ -36,7 +36,18 @@
   <div class="lights top" data-lights></div>
   <div class="snow" data-snow="28"></div>
   <div class="slides" id="slides" tabindex="0">
-    <div class="slide s-blue" role="group" aria-roledescription="slide" aria-label="1 of 5">
+    <div class="slide s-new" role="group" aria-roledescription="slide" aria-label="1 of 6">
+      <div class="wrap">
+        <div class="hero-text picks-text">
+          <span class="pill new-pill">✦ New arrivals</span>
+          <h2 class="h1">Fresh Crabkids styles, arriving next week</h2>
+          <p>5 new patent styles: Mary Janes and double-velcros, sizes 25–36. <b>Pre-order now</b> before they sell out. We confirm before you pay.</p>
+          <div class="hero-ctas"><a class="btn btn-white" href="#new">See new arrivals</a></div>
+        </div>
+        <div class="picks-grid" id="newGrid"></div>
+      </div>
+    </div>
+    <div class="slide s-blue" role="group" aria-roledescription="slide" aria-label="2 of 6">
       <div class="wrap">
         <div class="hero-text">
           <span class="pill">Back to school · January</span>
@@ -51,7 +62,7 @@
         </div>
       </div>
     </div>
-    <div class="slide s-red" role="group" aria-roledescription="slide" aria-label="2 of 5">
+    <div class="slide s-red" role="group" aria-roledescription="slide" aria-label="3 of 6">
       <svg class="baubles" aria-hidden="true" viewBox="0 0 160 150" width="160" height="150"><g stroke="#F3D27A" stroke-width="2"><line x1="30" y1="0" x2="30" y2="58"/><line x1="80" y1="0" x2="80" y2="92"/><line x1="128" y1="0" x2="128" y2="40"/></g><g><rect x="24" y="56" width="12" height="9" rx="2" fill="#E8B84A"/><circle cx="30" cy="80" r="20" fill="#F3D27A"/><circle cx="23" cy="73" r="5" fill="#fff" opacity=".55"/><rect x="74" y="90" width="12" height="9" rx="2" fill="#E8B84A"/><circle cx="80" cy="116" r="24" fill="#fff"/><path d="M58 112h44" stroke="#9B1C31" stroke-width="5"/><circle cx="72" cy="107" r="5" fill="#fff" opacity=".8"/><rect x="122" y="38" width="12" height="9" rx="2" fill="#E8B84A"/><circle cx="128" cy="60" r="17" fill="#2E7D4F"/><circle cx="122" cy="54" r="4" fill="#fff" opacity=".5"/></g></svg>
       <div class="wrap">
         <div class="hero-text">
@@ -68,7 +79,7 @@
         </div>
       </div>
     </div>
-    <div class="slide s-navy" role="group" aria-roledescription="slide" aria-label="3 of 5">
+    <div class="slide s-navy" role="group" aria-roledescription="slide" aria-label="4 of 6">
       <div class="wrap">
         <div class="hero-text">
           <span class="pill">Delivered countrywide</span>
@@ -79,7 +90,7 @@
         <a class="hero-imgs one pick" href="#shop"><img src="/images/shop/shop-shoe-display.jpg" alt="Crabkids school shoes on display in our shop"><span>See all shoes<b>Shop now</b></span></a>
       </div>
     </div>
-    <div class="slide s-mid" role="group" aria-roledescription="slide" aria-label="4 of 5">
+    <div class="slide s-mid" role="group" aria-roledescription="slide" aria-label="5 of 6">
       <div class="wrap">
         <div class="hero-text">
           <span class="pill">Safe &amp; simple</span>
@@ -90,7 +101,7 @@
         <a class="hero-imgs one pick" href="/checkout"><img src="/images/shop/shop-crabkids-poster.jpg" alt="Crabkids Back To School poster at our shop"><span>Start your order<b>Order now</b></span></a>
       </div>
     </div>
-    <div class="slide s-picks" role="group" aria-roledescription="slide" aria-label="5 of 5">
+    <div class="slide s-picks" role="group" aria-roledescription="slide" aria-label="6 of 6">
       <div class="wrap">
         <div class="hero-text picks-text">
           <span class="pill">Tap to shop</span>
@@ -358,14 +369,16 @@ fetch('/api/catalogue').then((r) => r.json()).then((cat) => {
     const lo = Math.min(...ps), hi = Math.max(...ps);
     return lo === hi ? `KSh ${fmt(lo)}` : `From KSh ${fmt(lo)}`;
   };
-  const cats = ['All', ...new Set(cat.products.map((p) => p.category))];
+  const hasNew = cat.products.some((p) => p.incoming);
+  const cats = ['All', ...(hasNew ? ['New arrivals'] : []), ...new Set(cat.products.map((p) => p.category))];
   let active = 'All';
   const filters = document.getElementById('filters');
   const grid = document.getElementById('grid');
 
   function render() {
     filters.innerHTML = cats.map((c) => `<button type="button" class="chip" aria-pressed="${c === active}" data-c="${esc(c)}">${esc(c)}</button>`).join('');
-    const list = cat.products.filter((p) => active === 'All' || p.category === active);
+    const list = cat.products.filter((p) => active === 'All' || (active === 'New arrivals' ? p.incoming : p.category === active))
+      .sort((a, b) => (b.incoming ? 1 : 0) - (a.incoming ? 1 : 0));
     grid.innerHTML = list.map((p) => `
       <article class="card">
         <img src="${esc(p.image)}" alt="${esc(p.name)}" loading="lazy">
@@ -387,6 +400,12 @@ fetch('/api/catalogue').then((r) => r.json()).then((cat) => {
   document.getElementById('bands').innerHTML = cat.priceBands.map((b) => `
     <div class="band"><div class="range">${b.min} – ${b.max}</div><div class="label">${esc(b.label)}</div>
     <div class="note">${esc(b.note)}</div><div class="bprice">KSh ${fmt(b.price)}</div></div>`).join('');
+  const fresh = cat.products.filter((p) => p.incoming && p.inStock);
+  document.getElementById('newGrid').innerHTML = fresh.map((p) => `<a class="pick tile new-tile" href="/checkout?style=${encodeURIComponent(p.code)}"><i class="new-tag">NEW</i><img src="${esc(p.image)}" alt=""><span>${esc(p.name)}<b>Pre-order · ${priceText(p)}</b></span></a>`).join('')
+    + `<a class="pick tile new-cta" href="#new"><b>${fresh.length} new styles</b><small>Sizes 25–36<br>From KSh 3,200</small><em>Pre-order →</em></a>`;
+  if (!fresh.length) document.querySelector('.s-new').remove();
+  const showNew = () => { if (location.hash === '#new' && hasNew) { active = 'New arrivals'; render(); document.getElementById('shop').scrollIntoView({ behavior: 'smooth' }); } };
+  window.addEventListener('hashchange', showNew); showNew();
   const pickIds = [['shoe', '617353'], ['toy', 'lego-nissan-skyline-gtr-r34'], ['shoe', '617452'], ['toy', 'monopoly-junior'], ['shoe', 'WHITE-SPORT'], ['toy', 'rc-ferrari-f1-75']];
   document.getElementById('picksGrid').innerHTML = pickIds.map(([kind, id]) => {
     if (kind === 'shoe') { const p = cat.products.find((x) => x.code === id); if (!p) return '';

@@ -426,3 +426,12 @@ section.block{padding-block:72px}
 #toyOrder .toy-pick{display:flex}
 
 .badge.soon{background:#1f6fae;color:#fff}
+
+/* New arrivals slide */
+.s-new{background:linear-gradient(135deg,#0E3A68 0%,#1F6FAE 55%,#3A98DB 100%)}
+.new-pill{background:#FFD666;color:#0E2A44}
+.new-tile .new-tag{position:absolute;top:8px;left:8px;z-index:2;background:#C8102E;color:#fff;font:800 11px Inter,sans-serif;font-style:normal;letter-spacing:.06em;padding:4px 8px;border-radius:999px}
+.new-cta{background:#FFD666!important;color:#0E2A44;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;padding:16px;gap:6px;text-decoration:none}
+.new-cta b{font:800 20px Lexend,Inter,sans-serif;line-height:1.1}
+.new-cta small{font:600 13px Inter,sans-serif;line-height:1.35;opacity:.85}
+.new-cta em{font:800 14px Inter,sans-serif;font-style:normal;color:#C8102E}
