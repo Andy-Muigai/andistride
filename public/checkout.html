@@ -79,7 +79,7 @@
 
       <aside class="panel summary" aria-label="Order summary">
         <h2 style="margin:0">Order summary</h2>
-        <div class="sum-product"><img id="sumImg" alt=""><div><b id="sumName" class="display"></b><div style="font-size:13px;color:var(--muted)">Code <span id="sumCode"></span></div><span class="badge" id="sumLimited" hidden>Limited stock</span></div></div>
+        <div class="sum-product"><img id="sumImg" alt=""><div><b id="sumName" class="display"></b><div style="font-size:13px;color:var(--muted)">Code <span id="sumCode"></span></div><span class="badge" id="sumLimited" hidden>Limited stock</span><span class="badge soon" id="sumSoon" hidden></span></div></div>
         <div class="rows">
           <div id="rowSize"><span>Size</span><b id="sumSize">Not chosen</b></div>
           <div><span>Price each</span><b id="sumUnit">—</b></div>
@@ -185,7 +185,7 @@ function update() {
   if (toyOnly) {
     $('sumImg').src = toyOnly.image || ''; $('sumImg').alt = toyOnly.name;
     $('sumName').textContent = toyOnly.name; $('sumCode').textContent = toyOnly.brand || '';
-    $('sumLimited').hidden = !toyOnly.limited; $('sumToyRow').hidden = true;
+    $('sumLimited').hidden = !toyOnly.limited; $('sumSoon').hidden = true; $('sumToyRow').hidden = true;
     $('sumUnit').textContent = 'KSh ' + fmt(toyOnly.price);
     $('sumTotal').textContent = fmt(toyOnly.price + fee);
     return;
@@ -197,7 +197,8 @@ function update() {
   $('multiNote').innerHTML = off ? `<b>KSh ${off} off every pair</b>, you save KSh ${fmt(off * qty)}.` : '<b>Buying for more than one child?</b> Get KSh 100 off every pair when you buy 2 or more.';
   $('sumImg').src = product.image; $('sumImg').alt = product.name;
   $('sumName').textContent = product.name; $('sumCode').textContent = product.code;
-  $('sumLimited').hidden = !product.limited;
+  $('sumLimited').hidden = !product.limited || !!product.incoming;
+  $('sumSoon').hidden = !product.incoming; if (product.incoming) $('sumSoon').textContent = product.incoming + ' · pre-order';
   $('sumSize').textContent = size || 'Not chosen';
   $('sumUnit').innerHTML = size ? (pct ? `<s style="color:var(--muted);font-weight:500">${fmt(listUnit)}</s> KSh ${fmt(unit)}` : 'KSh ' + fmt(unit)) : '—';
   $('sumQty').textContent = qty; $('qty').textContent = qty;

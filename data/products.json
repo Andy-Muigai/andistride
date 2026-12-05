@@ -263,6 +263,66 @@
       "inStock": true,
       "limited": true,
       "soldOutSizes": []
+    },
+    {
+      "code": "P618735",
+      "name": "Patent Double Velcro",
+      "category": "Boys",
+      "image": "/images/p618735.jpg",
+      "minSize": 25,
+      "maxSize": 30,
+      "soldOutSizes": [],
+      "inStock": true,
+      "limited": true,
+      "incoming": "Arriving next week"
+    },
+    {
+      "code": "P619535B",
+      "name": "Rubber-Sole Double Velcro",
+      "category": "Boys",
+      "image": "/images/p619535b.jpg",
+      "minSize": 31,
+      "maxSize": 36,
+      "soldOutSizes": [],
+      "inStock": true,
+      "limited": true,
+      "incoming": "Arriving next week"
+    },
+    {
+      "code": "P618645",
+      "name": "Mary Jane Velcro Strap",
+      "category": "Girls",
+      "image": "/images/p618645.jpg",
+      "minSize": 27,
+      "maxSize": 30,
+      "soldOutSizes": [],
+      "inStock": true,
+      "limited": true,
+      "incoming": "Arriving next week"
+    },
+    {
+      "code": "P618808",
+      "name": "Mary Jane Buckle (Perforated)",
+      "category": "Girls",
+      "image": "/images/p618808.jpg",
+      "minSize": 31,
+      "maxSize": 36,
+      "soldOutSizes": [],
+      "inStock": true,
+      "limited": true,
+      "incoming": "Arriving next week"
+    },
+    {
+      "code": "P618806",
+      "name": "Mary Jane Buckle Brogue",
+      "category": "Girls",
+      "image": "/images/p618806.jpg",
+      "minSize": 31,
+      "maxSize": 36,
+      "soldOutSizes": [],
+      "inStock": true,
+      "limited": true,
+      "incoming": "Arriving next week"
     }
   ],
   "dispatchFrom": "Eldoret",
